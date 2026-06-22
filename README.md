@@ -80,7 +80,7 @@ Generates strip plots with mean ± SD overlays for all density metrics, stratifi
 ### Script 7 — Voronoi Heatmaps (`Script7_plot_voronoiDiagram_HeatMap.py`)
 Generates spatially-resolved heatmaps of Voronoi territory size, normalized to the age-matched WT mean:
 
-$$\text{color} = \log_{10}\left(\frac{\text{Area}_{\text{cell}}}{\overline{\text{Area}}_{\text{WT}}}\right)$$
+$$\text{color} = \log_{10}\left(\frac{\text{Area}}{\overline{\text{Area}}_{\text{WT}}}\right)$$
 
 Blue indicates smaller-than-average territories (denser packing); red indicates larger territories (sparser packing). Produces both individual heatmaps per animal and side-by-side WT vs. KIKO composite montages per age. Supports a fast mode (`ONLY_COMPOSITES=True`) that assembles montages from pre-existing PNGs without reprocessing TIFs.
 
