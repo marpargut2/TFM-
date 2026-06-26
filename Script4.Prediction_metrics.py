@@ -171,45 +171,48 @@ for img_path in gt_files:
 # Create the excel
 # Per-image table
 df = pd.DataFrame({
-    'ImageName': image_names,
-    'TP': TPs,
-    'FP': FPs,
-    'FN': FNs,
-    'Total_GT': GTs,
-    'Total_Pred': PRs,
-    'Precision': Precisions,
-    'Recall': Recalls,
-    'F1': F1s,
-    'DistanceThreshold_px': [dist_thresh] * n_images
+    'ImageName':             image_names,
+    'TP':                    TPs,
+    'FP':                    FPs,
+    'FN':                    FNs,
+    'Total_GT':              GTs,
+    'Total_Pred':            PRs,
+    'Precision':             Precisions,
+    'Recall':                Recalls,
+    'F1':                    F1s,
+    'DistanceThreshold_px':  [dist_thresh] * n_images,
+    'BinarizationMethod':    [binarization_method] * n_images,         
+    'BinarizationThreshold': [binarization_threshold or 'otsu'] * n_images,  
 })
-
-#  Add a final row with averages across all images 
+# Final row with the average
 avg_row = pd.DataFrame({
-    'ImageName': ["Average"],
-    'TP': [np.mean(TPs)],
-    'FP': [np.mean(FPs)],
-    'FN': [np.mean(FNs)],
-    'Total_GT': [np.mean(GTs)],
-    'Total_Pred': [np.mean(PRs)],
-    'Precision': [np.mean(Precisions)],
-    'Recall': [np.mean(Recalls)],
-    'F1': [np.mean(F1s)],
-    'DistanceThreshold_px': [dist_thresh]
+    'ImageName':             ["Average"],
+    'TP':                    [np.mean(TPs)],
+    'FP':                    [np.mean(FPs)],
+    'FN':                    [np.mean(FNs)],
+    'Total_GT':              [np.mean(GTs)],
+    'Total_Pred':            [np.mean(PRs)],
+    'Precision':             [np.mean(Precisions)],
+    'Recall':                [np.mean(Recalls)],
+    'F1':                    [np.mean(F1s)],
+    'DistanceThreshold_px':  [dist_thresh],
+    'BinarizationMethod':    [binarization_method],                     
+    'BinarizationThreshold': [binarization_threshold or 'otsu'],         
 })
 
 df = pd.concat([df, avg_row], ignore_index=True)
-
-# Save to excel
+# Save on excel
 if os.path.isfile(out_excel):
-    # Read existing table
     df_old = pd.read_excel(out_excel)
-    
-    # Concatenate old and new tables
     df = pd.concat([df_old, df], ignore_index=True)
 
-# Write table to Excel (index=False prevents pandas from writing row numbers)
 df.to_excel(out_excel, index=False)
 
 print('\n=== Detection results ===')
+print(f'Model:               {name_pred_images}')
+print(f'Binarization method: {binarization_method}', end='')
+print(f'  (threshold={binarization_threshold})' if binarization_method == 'fixed' else '')
+print(f'Number of images:    {n_images}')
+print(f'Saved results to:    {out_excel}')
 print(f'Number of images: {n_images}')
 print(f'Saved per-image metrics and average to: {out_excel}')
