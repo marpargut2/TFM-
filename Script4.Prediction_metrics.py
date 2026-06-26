@@ -28,42 +28,60 @@ microns_per_pixel = 0.5055443
 min_area_um2 = 10 # minimum nuclei size in um^2
 min_area_pixels = math.ceil(min_area_um2 / (microns_per_pixel**2))
 
+#  Binarization strategy per model
+# 'otsu'  : Otsu thresholding (modelV1)
+# 'fixed' : fixed threshold value (modelV2)
+model_binarization = {
+    'modelV1': {'method': 'otsu',  'threshold': None},
+    'modelV2': {'method': 'fixed', 'threshold': 250},
+}
 
-# List all ground truth files
+if name_pred_images not in model_binarization:
+    raise ValueError(
+        f"Model '{name_pred_images}' not found in model_binarization config. "
+        f"Add an entry before running."
+    )
+
+binarization_cfg = model_binarization[name_pred_images]
+binarization_method    = binarization_cfg['method']
+binarization_threshold = binarization_cfg['threshold']
+
 search_pattern = os.path.join(gt_folder, img_ext)
 gt_files = glob.glob(search_pattern)
 
-n_images = len(gt_files) # Total number of images
-eps = np.finfo(float).eps # Machine epsilon to prevent division by zero
+n_images = len(gt_files)
+eps = np.finfo(float).eps
 
-# Initialize lists to store per-image metrics 
 image_names = []
 TPs, FPs, FNs, GTs, PRs, Precisions, Recalls, F1s = [], [], [], [], [], [], [], []
 
 for img_path in gt_files:
     file_name = os.path.basename(img_path)
     image_names.append(file_name)
-    
-    #  Load images 
+
     gt = io.imread(img_path)
     pr_path = os.path.join(pred_folder, file_name)
     pr = io.imread(pr_path)
-    
+
     if pr.dtype != np.uint8:
         BW = (pr * 255).astype(np.uint8)
     else:
         BW = pr
-        
-    #  Binarize images 
+
     gt_bin = gt > 0
-    
-    # Predicted mask: threshold (Otsu) + fill holes + morphological close
-    # Handle the case where the image might be completely black/constant (Otsu would fail)
-    if BW.min() == BW.max():
-        pr_bin = BW > 0
-    else:
-        thresh = filters.threshold_otsu(BW)
-        pr_bin = BW > thresh
+
+    #  Binarize predicted mask 
+    if binarization_method == 'fixed':
+        pr_bin = BW > binarization_threshold
+
+    elif binarization_method == 'otsu':
+        # Edge case: constant image → Otsu would fail
+        if BW.min() == BW.max():
+            pr_bin = BW > 0
+        else:
+            thresh = filters.threshold_otsu(BW)
+            pr_bin = BW > thresh
+
         
     # Fill holes
     pr_bin = ndimage.binary_fill_holes(pr_bin)
